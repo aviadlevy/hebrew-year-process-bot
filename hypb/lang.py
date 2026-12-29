@@ -6,6 +6,26 @@ from hypb.dates_helper import (
 )
 
 
+def get_eng_help():
+    return (
+        "Mention me with one of these keywords:\n"
+        "date — today's Hebrew date\n"
+        "parasha or parashah — this week's Torah portion\n"
+        "holiday or yom tov — the next holiday and how many days until it starts\n"
+        "help — show this guide (עזרה for Hebrew)"
+    )
+
+
+def get_heb_help():
+    return (
+        "אפשר לתייג אותי עם אחת ממילות המפתח הבאות:\n"
+        "תאריך — התאריך העברי היום\n"
+        "פרשה או פרשת — פרשת השבוע\n"
+        "חג או יום טוב — החג הקרוב וכמה ימים נותרו עד אליו\n"
+        "עזרה — הצגת המדריך הזה (help באנגלית)"
+    )
+
+
 def get_eng_date():
     return f"The date is:\n{get_current_date(lang='eng')}"
 
@@ -33,6 +53,7 @@ def get_heb_yom_tov():
 
 
 MESSAGES = {
+    "help": {"heb": get_heb_help, "eng": get_eng_help},
     "date": {"heb": get_heb_date, "eng": get_eng_date},
     "parashah": {"heb": get_heb_parashah, "eng": get_eng_parashah},
     "yom_tov": {"heb": get_heb_yom_tov, "eng": get_eng_yom_tov},

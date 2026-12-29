@@ -28,6 +28,16 @@ def should_tweet(last_state, current_state):
 
 
 def get_text_to_reply(text):
+    # A mention can be plain text or Mastodon HTML. Match the word after
+    # a tag or whitespace, not a URL path or a longer word like "helpful".
+    if re.search(r"(?:^|[\s>])help\b", text):
+        return MESSAGES["help"]["eng"]()
+    if re.search(r"(?:^|[\s>])עזרה\b", text):
+        return MESSAGES["help"]["heb"]()
+    return _get_calendar_reply(text)
+
+
+def _get_calendar_reply(text):
     if "date" in text:
         return MESSAGES["date"]["eng"]()
     elif "תאריך" in text:
