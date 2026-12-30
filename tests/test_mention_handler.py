@@ -48,6 +48,36 @@ def test_a_matching_mention_is_answered_and_reported():
     assert "✅ <b>Replied</b>" in notify.call_args.args[0].html
 
 
+def test_help_explains_the_keywords_even_when_one_is_in_the_question():
+    handler, client, _ = build()
+
+    handler.handle(mention('<p><a href="https://example.org/@bot">@bot</a> HELP with date?</p>'))
+
+    reply = client.status_reply.call_args.kwargs["status"]
+    assert "date" in reply and "Hebrew date" in reply
+    assert "parasha" in reply and "Torah portion" in reply
+    assert "holiday" in reply and "yom tov" in reply and "days" in reply
+
+
+def test_hebrew_help_lists_the_hebrew_keywords_and_aliases():
+    handler, client, _ = build()
+
+    handler.handle(mention("<p>עזרה?</p>"))
+
+    reply = client.status_reply.call_args.kwargs["status"]
+    assert "תאריך" in reply and "התאריך העברי" in reply
+    assert "פרשה" in reply and "פרשת" in reply
+    assert "חג" in reply and "יום טוב" in reply and "ימים" in reply
+
+
+def test_help_inside_a_link_target_or_a_longer_word_does_not_trigger_a_reply():
+    handler, client, _ = build()
+
+    handler.handle(mention('<p><a href="https://example.org/help">helpful</a></p>'))
+
+    client.status_reply.assert_not_called()
+
+
 def test_the_reply_carries_an_idempotency_key_from_the_notification_id():
     """A crash between posting and saving the cursor must not double-post.
 
