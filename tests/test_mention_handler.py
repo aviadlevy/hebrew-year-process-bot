@@ -4,6 +4,7 @@ import logging
 from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
+import pytest
 from mastodon.return_types import Notification
 from mastodon.types_base import try_cast_recurse
 
@@ -70,12 +71,12 @@ def test_hebrew_help_lists_the_hebrew_keywords_and_aliases():
     assert "חג" in reply and "יום טוב" in reply and "ימים" in reply
 
 
-def test_help_inside_a_link_target_or_a_longer_word_does_not_trigger_a_reply():
+def test_help_inside_a_link_target_or_a_longer_word_gets_the_default_not_the_guide():
     handler, client, _ = build()
 
     handler.handle(mention('<p><a href="https://example.org/help">helpful</a></p>'))
 
-    client.status_reply.assert_not_called()
+    assert "Try asking" in client.status_reply.call_args.kwargs["status"]
 
 
 def test_the_reply_carries_an_idempotency_key_from_the_notification_id():
@@ -91,13 +92,45 @@ def test_the_reply_carries_an_idempotency_key_from_the_notification_id():
     assert client.status_reply.call_args.kwargs["idempotency_key"] == "hypb-mention-629782824"
 
 
-def test_a_mention_with_no_keyword_is_left_alone_but_still_reported():
+def test_an_unknown_top_level_mention_gets_a_hint_and_is_reported_as_answered():
     handler, client, notify = build()
+    notification = mention('<p><a href="https://example.org/@date">@date</a> What can you do?</p>')
+    notification["status"]["in_reply_to_id"] = None
 
-    handler.handle(mention("What's up dude?"))
+    handler.handle(notification)
+
+    client.status_reply.assert_called_once()
+    reply = client.status_reply.call_args.kwargs["status"]
+    assert "Try asking" in reply and "date" in reply and "help" in reply
+    assert "<b>Replied</b>" in notify.call_args.args[0].html
+
+
+@pytest.mark.parametrize("content", ["Thanks!", "🙏"])
+def test_a_reply_with_no_keyword_is_left_alone_but_still_reported(content, caplog):
+    handler, client, notify = build()
+    notification = mention(content)
+    notification["status"]["in_reply_to_id"] = "116"
+
+    with caplog.at_level(logging.INFO, logger="hypb.mention_handler"):
+        handler.handle(notification)
 
     client.status_reply.assert_not_called()
     assert "💤 <b>No keyword matched</b>" in notify.call_args.args[0].html
+    assert "no keyword matched" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("question", "answer"),
+    [("parashat hashavua", "The Parashah is"), ("holidays", "The upcoming holiday is"), ("dates", "The date is")],
+)
+def test_calendar_keywords_still_work_in_replies(question, answer):
+    handler, client, _ = build()
+    notification = mention(question)
+    notification["status"]["in_reply_to_id"] = "116"
+
+    handler.handle(notification)
+
+    assert client.status_reply.call_args.kwargs["status"].startswith(answer)
 
 
 def test_a_mention_older_than_the_limit_is_skipped_and_reported():
@@ -153,13 +186,16 @@ def test_the_mention_and_the_reply_are_logged(caplog):
     assert "replying to status_id=117" in caplog.text
 
 
-def test_an_unmatched_mention_says_why_it_was_ignored(caplog):
-    handler, _, _ = build()
+@pytest.mark.parametrize("content", ["hello", "What's the date?"])
+def test_another_bot_cannot_start_a_reply_loop(content):
+    handler, client, notify = build()
+    notification = mention(content)
+    notification["account"]["bot"] = True
 
-    with caplog.at_level(logging.INFO, logger="hypb.mention_handler"):
-        handler.handle(mention("What's up dude?"))
+    handler.handle(notification)
 
-    assert "no keyword matched" in caplog.text
+    client.status_reply.assert_not_called()
+    assert "<b>Ignored bot</b>" in notify.call_args.args[0].html
 
 
 def test_a_skipped_mention_says_how_old_it_was(caplog):

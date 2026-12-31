@@ -65,7 +65,7 @@ def _strip_html(content: str) -> str:
     return extractor.text
 
 
-def _question(content: str) -> str:
+def mention_question(content: str) -> str:
     """The toot's text without the handles it opens with, unless that is all it has."""
     text = _strip_html(content)
     return _LEADING_MENTIONS.sub("", text) or text
@@ -84,11 +84,13 @@ def _sender(account) -> str:
     return f"👤 {link('@' + truncate(acct, MAX_ACCT_CHARS), account.get('url'))}"
 
 
-def build_mention_notice(notification, outcome: MentionOutcome) -> TelegramMessage:
+def build_mention_notice(notification, outcome: MentionOutcome, *, question: str | None = None) -> TelegramMessage:
     """One card per mention: outcome, sender, the question, then what the bot did."""
     status = notification.get("status") or {}
     account = notification.get("account") or {}
-    question = truncate(_question(status.get("content") or ""), MAX_NOTICE_TEXT_CHARS)
+    if question is None:
+        question = mention_question(status.get("content") or "")
+    question = truncate(question, MAX_NOTICE_TEXT_CHARS)
 
     question_line = quote(question) if question else italic("(no text)")
     lines = [_header(status, outcome), _sender(account), question_line, *outcome.lines()]

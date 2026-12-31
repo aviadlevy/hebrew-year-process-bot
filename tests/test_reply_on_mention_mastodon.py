@@ -56,9 +56,10 @@ def test_upcoming_holiday_heb():
     assert spy.call_args.kwargs["status"] == get_heb_yom_tov()
 
 
-def test_unsupported_command():
-    spy, _ = base_flow("What's up dude?")
-    spy.assert_not_called()
+def test_unknown_hebrew_question_gets_a_hebrew_example_and_help_keyword():
+    spy, _ = base_flow("מה שלומך?")
+    reply = spy.call_args.kwargs["status"]
+    assert "מה התאריך?" in reply and "עזרה" in reply
 
 
 def test_main_returns_2_on_missing_config(monkeypatch, mocker):

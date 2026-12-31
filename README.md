@@ -24,5 +24,8 @@ This bot publish the progress of the Hebrew calendar year.
 ## Running the replier
 
 The bot replies to Mastodon mentions from an always-on container.
+If a standalone mention has no recognized keyword, the bot suggests an example
+and how to ask for help in English or Hebrew. It ignores replies without a
+keyword and mentions from accounts marked as bots.
 See [docs/deployment.md](docs/deployment.md) for host setup, deploys, and rollback.
 

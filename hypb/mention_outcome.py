@@ -47,6 +47,12 @@ class NoKeyword(MentionOutcome):
 
 
 @dataclass(frozen=True)
+class IgnoredBot(MentionOutcome):
+    emoji = "💤"
+    title = "Ignored bot"
+
+
+@dataclass(frozen=True)
 class Skipped(MentionOutcome):
     age_minutes: int
     emoji = "⏭"

@@ -1,9 +1,17 @@
 
+import re
+
 from hypb.dates_helper import (
     get_current_date,
     get_current_parashah,
     get_upcoming_holiday,
 )
+
+
+def get_default_reply(question: str) -> str:
+    if re.search(r"[א-ת]", question):
+        return "לא הבנתי את השאלה. אפשר לשאול ״מה התאריך?״ או לכתוב ״עזרה״ לרשימת הפקודות."
+    return "I'm not sure what you mean. Try asking “What's the date?” or send “help” for all commands."
 
 
 def get_eng_help():
