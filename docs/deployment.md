@@ -245,7 +245,8 @@ that arrived in the wrong second was lost for good.
 Each mention produces one Telegram card: the outcome, the sender, the question
 (without the handles it opens with), and an **Open on Mastodon** button. The
 outcomes are ✅ **Replied** (with the bot's answer quoted under the question),
-💤 **No keyword matched**, ⏭ **Skipped** (with how old the mention was) and
+💤 **No keyword matched** (for replies in a thread), 💤 **Ignored bot**,
+⏭ **Skipped** (with how old the mention was) and
 ❌ **Reply failed** (with the error and a collapsed traceback).
 
 **Telegram messages are formatted HTML.** Everything taken from outside — toot

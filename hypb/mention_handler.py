@@ -12,8 +12,16 @@ from datetime import datetime, timedelta
 
 from mastodon import Mastodon
 
-from hypb.mention_notice import build_mention_notice
-from hypb.mention_outcome import Failed, MentionOutcome, NoKeyword, Replied, Skipped
+from hypb.lang import get_default_reply
+from hypb.mention_notice import build_mention_notice, mention_question
+from hypb.mention_outcome import (
+    Failed,
+    IgnoredBot,
+    MentionOutcome,
+    NoKeyword,
+    Replied,
+    Skipped,
+)
 from hypb.telegram_message import TelegramMessage
 from hypb.text import truncate
 from hypb.tweet_helper import get_text_to_reply
@@ -29,7 +37,7 @@ def _utcnow() -> datetime:
 
 
 class MentionHandler:
-    """Replies to a mention if it is fresh and asks something the bot knows."""
+    """Answer fresh mentions from people without interrupting unrelated replies."""
 
     def __init__(
         self,
@@ -64,22 +72,29 @@ class MentionHandler:
             truncate(content, MAX_LOGGED_CHARS),
         )
 
-        outcome = self._decide_and_reply(notification, status, content)
+        question = mention_question(content)
+        outcome = self._decide_and_reply(notification, status, question)
         # After handling, so the notice carries the outcome. The notifier reports
         # failure by returning False rather than raising, so it cannot undo a reply.
-        self._notify(build_mention_notice(notification, outcome))
+        self._notify(build_mention_notice(notification, outcome, question=question))
 
-    def _decide_and_reply(self, notification, status, content: str) -> MentionOutcome:
+    def _decide_and_reply(self, notification, status, question: str) -> MentionOutcome:
         age = self._now() - notification["created_at"]
         if age > self._max_age:
             logger.info("mention id=%s is too old (%s); not replying", notification.get("id"), age)
             return Skipped(age_minutes=int(age.total_seconds() // 60))
 
+        if (notification.get("account") or {}).get("bot"):
+            logger.info("ignoring mention from bot in status_id=%s", status.get("id"))
+            return IgnoredBot()
+
         try:
-            reply = get_text_to_reply(content.lower())
+            reply = get_text_to_reply(question.lower())
             if not reply:
-                logger.info("no keyword matched in status_id=%s; not replying", status.get("id"))
-                return NoKeyword()
+                if status.get("in_reply_to_id"):
+                    logger.info("no keyword matched in status_id=%s; not replying", status.get("id"))
+                    return NoKeyword()
+                reply = get_default_reply(question)
             logger.info("replying to status_id=%s with %r", status.get("id"), truncate(reply, MAX_LOGGED_CHARS))
             posted = self._client.status_reply(
                 to_status=notification["status"],
